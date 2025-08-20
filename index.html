@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ponche de Estudiantes · PWA</title>
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <!-- jsPDF para PDF real -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root{--bg:#0b1020;--card:#121836;--text:#eaf0ff;--muted:#b9c3ff;--green:#00e39f;--red:#ff4d6d;--accent:#7cf8ff}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1200px 800px at 80% -20%,rgba(124,248,255,.08),transparent),linear-gradient(160deg,#0b1020 0%,#11172f 60%,#0b1020 100%);color:var(--text)}
+    header{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,rgba(11,16,32,.96),rgba(11,16,32,.7));backdrop-filter:blur(6px);border-bottom:1px solid rgba(126,136,255,.2)}
+    .bar{max-width:1200px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+    .title{display:flex;gap:10px;align-items:center}
+    .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#b8ffd4);box-shadow:0 0 20px rgba(124,248,255,.4)}
+    h1{margin:0;font-size:18px;font-weight:800}
+    #clock{font-variant-numeric:tabular-nums;padding:6px 12px;border-radius:10px;background:#0e1a3d;border:1px solid rgba(126,136,255,.25)}
+
+    .container{max-width:1200px;margin:0 auto;padding:20px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    .btn{background:linear-gradient(180deg,#202c66,#121a44);border:1px solid rgba(142,160,255,.35);color:var(--text);padding:9px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn.primary{background:linear-gradient(180deg,#2a59ff,#1b2a75)}
+    .btn.success{background:linear-gradient(180deg,#00e39f,#007a5f)}
+    .btn.warn{background:linear-gradient(180deg,#ffd166,#8a6b00);color:#1a1200}
+    .btn.danger{background:linear-gradient(180deg,#ff4d6d,#7a1030)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    details.card{position:relative;background:linear-gradient(180deg,rgba(18,24,54,.95),rgba(8,12,32,.95));border:1px solid rgba(142,160,255,.25);border-radius:16px;overflow:hidden}
+    summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+    summary::-webkit-details-marker{display:none}
+    .avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(142,160,255,.35)}
+    .name{font-weight:800}
+    .badge{margin-left:auto;padding:6px 10px;font-size:12px;border-radius:999px;background:#0e1a3d;border:1px solid rgba(142,160,255,.35)}
+    .badge.green{background:rgba(0,227,159,.15);border-color:rgba(0,227,159,.5);color:#a9ffdf;box-shadow:0 0 12px rgba(0,227,159,.35)}
+    .badge.red{background:rgba(255,77,109,.15);border-color:rgba(255,77,109,.5);color:#ffd0da;box-shadow:0 0 12px rgba(255,77,109,.35)}
+    .details{padding:0 14px 14px 14px}
+    .meta{font-size:12px;color:var(--muted)}
+    .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+    dialog{border:1px solid rgba(142,160,255,.35);border-radius:16px;background:linear-gradient(180deg,#0c1230,#090f2a);color:var(--text);max-width:560px;width:clamp(320px,90vw,560px)}
+    dialog::backdrop{background:rgba(2,6,20,.6);backdrop-filter:blur(2px)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(142,160,255,.25);padding:12px 14px}
+    .modal-body{padding:14px;display:grid;gap:10px}
+    label{font-size:12px;opacity:.9}
+    input,textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(142,160,255,.35);background:#0e1a3d;color:var(--text)}
+    textarea{min-height:90px}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:12px 14px;border-top:1px solid rgba(142,160,255,.25)}
+
+    .empty{opacity:.7;text-align:center;padding:30px;border:1px dashed rgba(142,160,255,.35);border-radius:14px}
+    .footer{opacity:.7;text-align:center;padding:20px;font-size:12px}
+
+    #installBtn{position:fixed;right:16px;bottom:16px;display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="title">
+        <div class="logo"></div>
+        <h1>Ponche de Estudiantes</h1>
+      </div>
+      <div id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <button class="btn primary" id="btnAdd">➕ Nuevo estudiante</button>
+      <button class="btn warn" id="btnCloseDay">📅 Cerrar día (marcar ausentes)</button>
+      <div style="flex:1"></div>
+      <input id="search" placeholder="🔎 Buscar por nombre o clase" />
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none">No hay estudiantes. Crea uno con <b>Nuevo estudiante</b>.</div>
+  </div>
+
+  <button class="btn success" id="installBtn">📲 Instalar app</button>
+
+  <div class="footer">PWA lista para tablet (offline + instalable). Datos guardados en este dispositivo.</div>
+
+  <!-- Modal: Crear/Editar Estudiante -->
+  <dialog id="modalStudent">
+    <div class="modal-header">
+      <strong id="modalTitle">Nuevo estudiante</strong>
+      <button class="btn" onclick="modalStudent.close()">✖</button>
+    </div>
+    <form id="formStudent" class="modal-body">
+      <input type="hidden" name="id" />
+      <div>
+        <label>Nombre</label>
+        <input name="name" required placeholder="Ej. Natalia" />
+      </div>
+      <div>
+        <label>Clase/Grupo</label>
+        <input name="className" required placeholder="Ej. Sonido Digital 8vo" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label>Hora inicio (24h)</label>
+          <input name="start" type="time" required />
+        </div>
+        <div>
+          <label>Hora fin (24h)</label>
+          <input name="end" type="time" required />
+        </div>
+      </div>
+      <div>
+        <label>Foto</label>
+        <input name="photo" type="file" accept="image/*" />
+      </div>
+    </form>
+    <div class="modal-actions">
+      <button class="btn" onclick="modalStudent.close()">Cancelar</button>
+      <button class="btn success" id="saveStudent">Guardar</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: Ponche -->
+  <dialog id="modalPunch">
+    <div class="modal-header">
+      <strong id="punchTitle">Ponche</strong>
+      <button class="btn" onclick="modalPunch.close()">✖</button>
+    </div>
+    <div class="modal-body">
+      <div id="punchInfo" class="badge"></div>
+      <label for="comment">Comentario (opcional)</label>
+      <textarea id="comment" placeholder="Ej. llegó con mamá / visita enfermería"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="modalPunch.close()">Cancelar</button>
+      <button class="btn success" id="confirmPunch">Confirmar ponche</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: Historial -->
+  <dialog id="modalHistory">
+    <div class="modal-header">
+      <strong id="historyTitle">Historial</strong>
+      <button class="btn" onclick="modalHistory.close()">✖</button>
+    </div>
+    <div class="modal-body" id="historyBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="btnPDF">⬇️ Descargar PDF</button>
+      <button class="btn" id="btnTXT">⬇️ Descargar TXT</button>
+      <button class="btn" id="sendWhatsApp">📲 Enviar WhatsApp</button>
+    </div>
+  </dialog>
+
+  <script>
+    // --- PWA: registrar SW y manejar instalación ---
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', async ()=>{
+        try{ await navigator.serviceWorker.register('./sw.js'); }catch(e){ console.warn('SW no registrado', e); }
+      });
+    }
+    let deferredPrompt=null; const installBtn=document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; installBtn.style.display='block'; });
+    installBtn.addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; installBtn.style.display='none'; });
+
+    // --- State ---
+    const KEY='asistencia_pwa_v1';
+    const state=load();
+    function load(){ try{return JSON.parse(localStorage.getItem(KEY))||{students:[]}}catch{ return {students:[]} }}
+    function save(){ localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+
+    // --- Clock ---
+    function pad(n){return String(n).padStart(2,'0')}
+    function tick(){ const d=new Date(); document.getElementById('clock').textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+    setInterval(tick,1000); tick();
+
+    // --- Helpers ---
+    function todayKey(d=new Date()){ return d.toISOString().slice(0,10); }
+    function fmtTime(iso){ if(!iso) return '—'; const d=new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+    function placeholder(name){ const initials=name.split(' ').map(w=>w[0]?.toUpperCase()).slice(0,2).join(''); return `https://dummyimage.com/100x100/1b2559/ffffff.png&text=${encodeURIComponent(initials)}`; }
+
+    // --- Elements ---
+    const grid=document.getElementById('grid');
+    const empty=document.getElementById('empty');
+    const search=document.getElementById('search');
+
+    // --- Render ---
+    function render(){
+      const q=(search.value||'').toLowerCase();
+      grid.innerHTML='';
+      const list=state.students.filter(s=> s.name.toLowerCase().includes(q)||s.className.toLowerCase().includes(q));
+      empty.style.display=list.length? 'none':'block';
+      for(const s of list) grid.appendChild(cardEl(s));
+    }
+
+    function cardEl(s){
+      const card=document.createElement('details'); card.className='card';
+      const sum=document.createElement('summary');
+      const img=document.createElement('img'); img.className='avatar'; img.alt=s.name; img.src=s.photo||placeholder(s.name);
+      const nm=document.createElement('div'); nm.className='name'; nm.textContent=s.name;
+      const badge=document.createElement('div'); badge.className='badge '+(s.punchedIn? 'green':'red'); badge.textContent=s.punchedIn? 'EN TURNO':'FUERA DE TURNO';
+      sum.append(img,nm,badge);
+
+      const body=document.createElement('div'); body.className='details';
+      const meta=document.createElement('div'); meta.className='meta'; meta.textContent=`${s.className} · Horario: ${s.start}–${s.end}`;
+      const ops=document.createElement('div'); ops.className='ops';
+      const bIn=btn('🟢 Entrada',()=>openPunch(s,'in'));
+      const bOut=btn('🔴 Salida',()=>openPunch(s,'out'));
+      const bHist=btn('📜 Historial',()=>openHistory(s));
+      const bEdit=btn('✏️ Editar',()=>openStudentModal(s));
+      const bDel=btn('🗑️ Eliminar perfil',()=>deleteStudent(s)); bDel.classList.add('danger');
+      ops.append(bIn,bOut,bHist,bEdit,bDel);
+      body.append(meta,ops);
+
+      if(s.records?.length){
+        const quick=document.createElement('div'); quick.className='meta';
+        const tardies=(s.records||[]).filter(r=> (r.tardyMin||0)>0).length;
+        quick.textContent=`Registros: ${(s.records||[]).length} · Tardanzas: ${tardies}`;
+        body.appendChild(quick);
+      }
+
+      card.append(sum,body);
+      if(s.punchedIn) card.setAttribute('open','');
+      return card;
+    }
+    function btn(t,fn){ const b=document.createElement('button'); b.className='btn'; b.textContent=t; b.onclick=fn; return b; }
+
+    // --- Student Modal ---
+    const modalStudent=document.getElementById('modalStudent');
+    const formStudent=document.getElementById('formStudent');
+    document.getElementById('btnAdd').onclick=()=>openStudentModal();
+    document.getElementById('saveStudent').onclick=saveStudent;
+
+    function openStudentModal(s){
+      formStudent.reset();
+      document.getElementById('modalTitle').textContent=s? 'Editar estudiante':'Nuevo estudiante';
+      formStudent.id.value=s?.id||'';
+      formStudent.name.value=s?.name||'';
+      formStudent.className.value=s?.className||'';
+      formStudent.start.value=s?.start||'';
+      formStudent.end.value=s?.end||'';
+      formStudent.photo.value='';
+      modalStudent.showModal();
+    }
+
+    async function fileToDataURL(file){ if(!file) return null; return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=e=>res(e.target.result); fr.onerror=rej; fr.readAsDataURL(file); }); }
+
+    async function saveStudent(){
+      const id=formStudent.id.value || crypto.randomUUID();
+      const idx=state.students.findIndex(x=>x.id===id);
+      const photo=await fileToDataURL(formStudent.photo.files[0]);
+      const payload={
+        id,
+        name:formStudent.name.value.trim(),
+        className:formStudent.className.value.trim(),
+        start:formStudent.start.value,
+        end:formStudent.end.value,
+        photo: photo || (idx>-1? state.students[idx].photo:null),
+        punchedIn: idx>-1? state.students[idx].punchedIn:false,
+        records: idx>-1? state.students[idx].records:[]
+      };
+      if(idx>-1) state.students[idx]=payload; else state.students.push(payload);
+      save(); modalStudent.close();
+    }
+
+    // --- Delete Student ---
+    function deleteStudent(s){
+      if(!confirm(`Eliminar el perfil de ${s.name} y todo su historial?`)) return;
+      state.students = state.students.filter(x=>x.id!==s.id);
+      save();
+    }
+
+    // --- Punch Flow ---
+    const modalPunch=document.getElementById('modalPunch');
+    const punchInfo=document.getElementById('punchInfo');
+    const commentEl=document.getElementById('comment');
+    const confirmPunchBtn=document.getElementById('confirmPunch');
+    let pendingPunch=null; // {studentId,type,tardyMin}
+
+    function openPunch(s,type){
+      const now=new Date();
+      const [sh,sm]=s.start.split(':').map(Number);
+      const start=new Date(now); start.setHours(sh,sm,0,0);
+      let tardyMin=0; if(type==='in' && now>start) tardyMin=Math.round((now-start)/60000);
+      document.getElementById('punchTitle').textContent=`${type==='in'?'Entrada':'Salida'} · ${s.name}`;
+      punchInfo.textContent= type==='in' ? (tardyMin>0? `⏱️ Tardanza: ${tardyMin} min`:'✅ A tiempo') : `⏳ Salida a las ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      commentEl.value='';
+      pendingPunch={studentId:s.id,type,tardyMin};
+      modalPunch.showModal();
+    }
+
+    confirmPunchBtn.onclick=()=>{
+      if(!pendingPunch) return;
+      const s=state.students.find(x=>x.id===pendingPunch.studentId);
+      const now=new Date(); const dKey=todayKey(now);
+      s.punchedIn = pendingPunch.type==='in';
+      s.records ||= [];
+      let r=s.records.find(x=>x.date===dKey);
+      if(!r){ r={date:dKey}; s.records.push(r); }
+      if(pendingPunch.type==='in'){
+        r.in=now.toISOString();
+        r.tardyMin=pendingPunch.tardyMin;
+        r.comment=(r.comment? r.comment+' | ':'') + (commentEl.value.trim());
+        r.absent=false;
+      }else{
+        r.out=now.toISOString();
+        r.comment=(r.comment? r.comment+' | ':'') + (commentEl.value.trim());
+        if(r.in){ r.durationMin=Math.max(0, Math.round((new Date(r.out)-new Date(r.in))/60000)); }
+      }
+      save(); modalPunch.close();
+    }
+
+    // --- History ---
+    const modalHistory=document.getElementById('modalHistory');
+    const historyBody=document.getElementById('historyBody');
+    const btnPDF=document.getElementById('btnPDF');
+    const btnTXT=document.getElementById('btnTXT');
+    const sendWhatsAppBtn=document.getElementById('sendWhatsApp');
+    let currentHistoryStudent=null;
+
+    function openHistory(s){
+      currentHistoryStudent=s;
+      document.getElementById('historyTitle').textContent=`Historial · ${s.name}`;
+      historyBody.innerHTML='';
+      const recs=[...(s.records||[])].sort((a,b)=> a.date<b.date?1:-1);
+      if(recs.length===0){ historyBody.innerHTML='<div class="meta">Sin registros aún.</div>'; }
+      for(const r of recs){
+        const line=document.createElement('div'); line.className='row rec';
+        const txt=document.createElement('div');
+        txt.textContent=`${r.date} | Entrada: ${fmtTime(r.in)} · Salida: ${fmtTime(r.out)} · Tarde: ${r.tardyMin||0}m · Duración: ${r.durationMin||0}m · ${r.absent?'AUSENTE':'PRESENTE'} ${r.comment? '· '+r.comment:''}`;
+        const del=btn('🗑️',()=>deleteRecord(s.id,r.date)); del.classList.add('danger'); del.title='Eliminar este registro';
+        line.append(txt,del);
+        historyBody.appendChild(line);
+      }
+      modalHistory.showModal();
+    }
+
+    function deleteRecord(studentId,date){
+      const s=state.students.find(x=>x.id===studentId); if(!s) return;
+      if(!confirm(`Eliminar el registro del ${date}?`)) return;
+      s.records = (s.records||[]).filter(x=>x.date!==date);
+      if(todayKey()===date) s.punchedIn=false;
+      save();
+      if(currentHistoryStudent && currentHistoryStudent.id===studentId) openHistory(s);
+    }
+
+    function buildHistoryText(s){
+      const lines=[]; lines.push(`Resumen de asistencia: ${s.name} (${s.className})`);
+      const recs=[...(s.records||[])].sort((a,b)=> a.date<b.date?1:-1);
+      for(const r of recs){ lines.push(`${r.date} | In:${fmtTime(r.in)} Out:${fmtTime(r.out)} Tarde:${r.tardyMin||0}m Dur:${r.durationMin||0}m ${r.absent?'· AUSENTE':''} ${r.comment||''}`); }
+      return lines.join('\n');
+    }
+
+    function downloadTxt(filename,content){ const blob=new Blob([content],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); URL.revokeObjectURL(a.href); }
+
+    btnTXT.onclick=()=>{ if(!currentHistoryStudent) return; const content=buildHistoryText(currentHistoryStudent); const name=currentHistoryStudent.name.replace(/\s+/g,'_'); downloadTxt(`resumen-${name}.txt`, content); };
+
+    sendWhatsAppBtn.onclick=()=>{ if(!currentHistoryStudent) return; const msg=encodeURIComponent(buildHistoryText(currentHistoryStudent)); const phone='17874582646'; window.open(`https://wa.me/${phone}?text=${msg}`,'_blank'); };
+
+    btnPDF.onclick=()=>{
+      if(!currentHistoryStudent) return; const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'pt',format:'a4'});
+      const s=currentHistoryStudent; const margin=48; let y=margin;
+      doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text('Resumen de asistencia',margin,y); y+=20;
+      doc.setFont('helvetica','normal'); doc.setFontSize(12); doc.text(`Nombre: ${s.name}`,margin,y); y+=16; doc.text(`Clase: ${s.className}`,margin,y); y+=16; doc.text(`Generado: ${new Date().toLocaleString()}`,margin,y); y+=24;
+      const recs=[...(s.records||[])].sort((a,b)=> a.date<b.date?1:-1);
+      if(recs.length===0){ doc.text('Sin registros.', margin, y); }
+      for(const r of recs){
+        const line=`${r.date}  |  In: ${fmtTime(r.in)}  Out: ${fmtTime(r.out)}  Tarde: ${r.tardyMin||0}m  Dur: ${r.durationMin||0}m  ${r.absent?'· AUSENTE':''}`;
+        const comments=r.comment? `Notas: ${r.comment}`:'';
+        if(y>770){ doc.addPage(); y=margin; }
+        doc.setFont('helvetica','bold'); doc.text(line, margin, y); y+=14;
+        if(comments){ doc.setFont('helvetica','normal'); const split=doc.splitTextToSize(comments, 515); doc.text(split, margin, y); y+=split.length*14; }
+        y+=8;
+      }
+      const name=s.name.replace(/\s+/g,'_'); doc.save(`resumen-${name}.pdf`);
+    };
+
+    // --- Close Day ---
+    document.getElementById('btnCloseDay').onclick=()=>{
+      const today=todayKey();
+      for(const s of state.students){
+        const r=(s.records||[]).find(x=>x.date===today);
+        if(!r){ s.records ||= []; s.records.push({date:today, absent:true, tardyMin:null, durationMin:0, comment:'No registró ponche.'}); }
+        else if(!r.in){ r.absent=true; r.comment=(r.comment? r.comment+' | ':'')+'No registró entrada.'; }
+        s.punchedIn=false;
+      }
+      save(); alert('Día cerrado: se marcaron ausentes quienes no registraron entrada.');
+    };
+
+    // --- Search live ---
+    search.addEventListener('input',render);
+
+    // --- Seed sample if empty ---
+    if(state.students.length===0){
+      state.students.push({id:crypto.randomUUID(),name:'Natalia',className:'Sonido Digital',start:'08:00',end:'09:00',photo:null, punchedIn:false, records:[]});
+      state.students.push({id:crypto.randomUUID(),name:'Januel',className:'Sonido Digital',start:'08:00',end:'09:00',photo:null, punchedIn:false, records:[]});
+      save();
+    } else { render(); }
+  </script>
+</body>
+</html>
